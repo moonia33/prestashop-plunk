@@ -35,3 +35,7 @@ services:
     plunkconnect.command.newsletter_new_products:
         class: PlunkConnect\Command\NewProductsCommand
         tags: ['console.command']
+
+    plunkconnect.command.email_domains_update:
+        class: PlunkConnect\Command\UpdateEmailDomainsCommand
+        tags: ['console.command']
