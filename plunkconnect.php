@@ -20,6 +20,7 @@ use PlunkConnect\Mapper\LocaleMapper;
 use PlunkConnect\Outbox\Outbox;
 use PlunkConnect\Outbox\OutboxProcessor;
 use PlunkConnect\Service\ContactGuardService;
+use PlunkConnect\Service\EmailDomainGuardService;
 use PlunkConnect\Service\FormsService;
 use PlunkConnect\Service\GdprService;
 use PlunkConnect\Service\SubscriptionService;
@@ -67,7 +68,7 @@ class Plunkconnect extends Module
     {
         $this->name = 'plunkconnect';
         $this->tab = 'advertising_marketing';
-        $this->version = '1.10.2';
+        $this->version = '1.11.0';
         $this->author = 'TV Parkas';
         $this->need_instance = 0;
         $this->bootstrap = true;
@@ -143,6 +144,7 @@ class Plunkconnect extends Module
         Config::set(Config::FEAT_FORMS, 0);
         Config::set(Config::FEAT_CONTACT_TURNSTILE, 0);
         Config::set(Config::FEAT_NEWSLETTER_TURNSTILE, 0);
+        Config::set(Config::FEAT_BLOCK_DISPOSABLE, 1);
         Config::set(Config::CONSENT_SOURCE, 'website_signup');
         Config::set(Config::DB_VERSION, $this->version);
 
@@ -309,6 +311,12 @@ class Plunkconnect extends Module
         $controller = $params['controller'] ?? null;
         if (!$controller instanceof FrontController) {
             return;
+        }
+        try {
+            EmailDomainGuardService::guard($controller);
+        } catch (Throwable $e) {
+            // Fail open: core validation still applies.
+            self::logHookError('actionFrontControllerInitAfter', $e);
         }
         try {
             ContactGuardService::guard($controller);
@@ -637,6 +645,9 @@ class Plunkconnect extends Module
         }
         Config::set(Config::TURNSTILE_SITE_KEY, trim((string) Tools::getValue(Config::TURNSTILE_SITE_KEY)));
         Config::set(Config::TURNSTILE_HOSTNAMES, implode(',', ContactGuardService::parseHostnames((string) Tools::getValue(Config::TURNSTILE_HOSTNAMES))));
+        foreach ([Config::BLOCKED_EMAIL_DOMAINS, Config::ALLOWED_EMAIL_DOMAINS] as $key) {
+            Config::set($key, implode(',', EmailDomainGuardService::parseDomains((string) Tools::getValue($key))));
+        }
         foreach ([Config::PUBLIC_KEY, Config::SECRET_KEY, Config::TURNSTILE_SECRET] as $key) {
             $value = trim((string) Tools::getValue($key));
             if ('' !== $value) {
@@ -646,7 +657,7 @@ class Plunkconnect extends Module
         foreach ([Config::FEAT_SUBSCRIPTIONS, Config::FEAT_DOUBLE_OPTIN, Config::FEAT_VIEWS,
             Config::FEAT_CART, Config::FEAT_ORDERS, Config::FEAT_FEED,
             Config::FEAT_COUPONS, Config::FEAT_BACKINSTOCK, Config::FEAT_PK_CAPTURE,
-            Config::FEAT_CATALOG_SYNC, Config::FEAT_FORMS, Config::FEAT_CONTACT_TURNSTILE, Config::FEAT_NEWSLETTER_TURNSTILE] as $key) {
+            Config::FEAT_CATALOG_SYNC, Config::FEAT_FORMS, Config::FEAT_CONTACT_TURNSTILE, Config::FEAT_NEWSLETTER_TURNSTILE, Config::FEAT_BLOCK_DISPOSABLE] as $key) {
             Config::set($key, (int) (bool) Tools::getValue($key));
         }
 
@@ -807,6 +818,16 @@ class Plunkconnect extends Module
                 'submit' => ['title' => $this->l('Save')],
             ]],
             ['form' => [
+                'legend' => ['title' => $this->l('Disposable email domains'), 'icon' => 'icon-ban'],
+                'input' => [
+                    ['type' => 'textarea', 'label' => $this->l('Also block'), 'name' => Config::BLOCKED_EMAIL_DOMAINS, 'rows' => 4,
+                        'desc' => $this->l('One domain per line, on top of the bundled disposable list (subdomains included).')],
+                    ['type' => 'textarea', 'label' => $this->l('Never block'), 'name' => Config::ALLOWED_EMAIL_DOMAINS, 'rows' => 4,
+                        'desc' => $this->l('One domain per line; overrides the lists above.')],
+                ],
+                'submit' => ['title' => $this->l('Save')],
+            ]],
+            ['form' => [
                 'legend' => ['title' => $this->l('Coupon rules'), 'icon' => 'icon-tags'],
                 'input' => [
                     ['type' => 'textarea', 'label' => $this->l('Rules (JSON)'), 'name' => Config::COUPON_RULES,
@@ -899,6 +920,7 @@ class Plunkconnect extends Module
             [Config::FEAT_FORMS, 'Plunk signup forms (embed script; forms are managed in Plunk)'],
             [Config::FEAT_CONTACT_TURNSTILE, 'Contact form protection (Turnstile + rate limit; needs keys below)'],
             [Config::FEAT_NEWSLETTER_TURNSTILE, 'Newsletter form protection (ps_emailsubscription: Turnstile + IP limit; same keys)'],
+            [Config::FEAT_BLOCK_DISPOSABLE, 'Block disposable email domains (registration, checkout, newsletter)'],
         ];
 
         $inputs = [];
@@ -927,6 +949,8 @@ class Plunkconnect extends Module
             Config::TURNSTILE_SITE_KEY => Config::get(Config::TURNSTILE_SITE_KEY),
             Config::TURNSTILE_SECRET => '',
             Config::TURNSTILE_HOSTNAMES => Config::get(Config::TURNSTILE_HOSTNAMES),
+            Config::BLOCKED_EMAIL_DOMAINS => str_replace(',', "\n", (string) Config::get(Config::BLOCKED_EMAIL_DOMAINS)),
+            Config::ALLOWED_EMAIL_DOMAINS => str_replace(',', "\n", (string) Config::get(Config::ALLOWED_EMAIL_DOMAINS)),
             Config::CONSENT_SOURCE => Config::get(Config::CONSENT_SOURCE),
             Config::SHOP_CODE => Config::get(Config::SHOP_CODE),
             Config::CONSENT_COOKIE => Config::get(Config::CONSENT_COOKIE),
@@ -941,7 +965,7 @@ class Plunkconnect extends Module
         foreach ([Config::FEAT_SUBSCRIPTIONS, Config::FEAT_DOUBLE_OPTIN, Config::FEAT_VIEWS,
             Config::FEAT_CART, Config::FEAT_ORDERS, Config::FEAT_FEED,
             Config::FEAT_COUPONS, Config::FEAT_BACKINSTOCK, Config::FEAT_PK_CAPTURE,
-            Config::FEAT_CATALOG_SYNC, Config::FEAT_FORMS, Config::FEAT_CONTACT_TURNSTILE, Config::FEAT_NEWSLETTER_TURNSTILE] as $key) {
+            Config::FEAT_CATALOG_SYNC, Config::FEAT_FORMS, Config::FEAT_CONTACT_TURNSTILE, Config::FEAT_NEWSLETTER_TURNSTILE, Config::FEAT_BLOCK_DISPOSABLE] as $key) {
             $values[$key] = (int) Config::getBool($key);
         }
         foreach (LocaleMapper::shopLanguages() as $idLang => $iso) {

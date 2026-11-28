@@ -5,6 +5,9 @@ All notable changes to `plunkconnect` are documented here.
 ## [Unreleased]
 
 ### Added
+- Disposable email domains are rejected (`FEAT_BLOCK_DISPOSABLE`, on by default): registration, guest checkout, identity and `ps_emailsubscription` requests whose email domain (or a parent domain) is on the bundled [disposable-email-domains](https://github.com/disposable-email-domains/disposable-email-domains) list lose their submit flag and show a localized error. Settings add extra blocked and never-blocked domains; regular privacy providers (Proton Mail, Tuta) are not on the list. `plunkconnect:email-domains:update` refreshes `data/disposable_domains.txt`. Release 1.11.0.
+
+### Added
 - `plunkconnect:newsletter:new-products`: optional `segmentId` in `PLUNKCONNECT_NEWPROD` sends the campaign only to that Plunk segment (default: all subscribed). Release 1.10.2.
 
 ### Fixed

@@ -192,6 +192,15 @@ Response: `{"code": "BZ-7Q2K9XMP", "validUntil": "2026-12-11", "value": 10, "typ
 - Rate limit: ≤3 coupons / `email+rule` / 30d → HTTP 429.
 - Tracked in `PREFIX_plunk_coupon`; `order.placed` carries `data.order.couponCode`; unused expired rules are removed by `plunkconnect:coupons:cleanup`.
 
+### Vienkartinių el. pašto domenų blokavimas
+
+`FEAT_BLOCK_DISPOSABLE` (įjungta pagal nutylėjimą) atmeta registracijos, svečio užsakymo (asmeninės informacijos žingsnio), paskyros duomenų ir `ps_emailsubscription` naujienlaiškio užklausas, kai el. pašto domenas ar jo tėvinis domenas (pvz. `eu.mailinator.com`) yra sąraše `data/disposable_domains.txt`.
+
+- Sąrašas paimtas iš [disposable-email-domains](https://github.com/disposable-email-domains/disposable-email-domains) (~10 tūkst. domenų). Proton Mail, Tuta ir kiti tikri privatumo paštai jame nėra.
+- Atnaujinimas: `php bin/console plunkconnect:email-domains:update [--dry-run]` (pvz. kas mėnesį per cron). Jei atsisiųsta mažiau nei 1000 domenų, sąrašas nekeičiamas.
+- Nustatymuose „Disposable email domains“: „Also block“ papildomi domenai, „Never block“ domenai, kurie niekada neblokuojami (nugali abu sąrašus).
+- Tikrinama `actionFrontControllerInitAfter` metu: atmestai užklausai pašalinamas `submitCreate` / `submitNewsletter`, todėl klientas nesukuriamas, o lankytojas mato klaidą savo kalba. Naujienlaiškio AJAX užklausai grąžinamas `nw_error`.
+
 ### Contact form protection (Turnstile)
 
 `FEAT_CONTACT_TURNSTILE` (off by default) protects the PrestaShop `contactform` module:
