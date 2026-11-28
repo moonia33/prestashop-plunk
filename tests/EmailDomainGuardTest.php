@@ -38,6 +38,19 @@ class EmailDomainGuardTest extends TestCase
         $this->assertFalse(EmailDomainGuardService::isBlocked('a@x.mailinator.com', $listed, [], ['x.mailinator.com']));
     }
 
+    public function testParentAllowOverridesBlockedSubdomain(): void
+    {
+        $listed = ['x.example.com' => true];
+        $this->assertTrue(EmailDomainGuardService::isBlocked('a@x.example.com', $listed));
+        $this->assertFalse(EmailDomainGuardService::isBlocked('a@x.example.com', $listed, [], ['example.com']));
+    }
+
+    public function testUnicodeDomainsMatchPunycode(): void
+    {
+        $this->assertSame(['xn--vents-6wa.example'], EmailDomainGuardService::parseDomains('Ventąs.example'));
+        $this->assertTrue(EmailDomainGuardService::isBlocked('a@VENTĄS.example', [], ['xn--vents-6wa.example']));
+    }
+
     public function testInvalidInputIsNotBlocked(): void
     {
         $this->assertFalse(EmailDomainGuardService::isBlocked('', ['mailinator.com' => true]));

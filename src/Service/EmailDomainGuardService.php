@@ -57,7 +57,7 @@ final class EmailDomainGuardService
         if (false === $at) {
             return false;
         }
-        $domain = rtrim(strtolower(trim(substr($email, $at + 1))), '.');
+        $domain = self::asciiDomain(substr($email, $at + 1));
         if ('' === $domain) {
             return false;
         }
@@ -66,11 +66,16 @@ final class EmailDomainGuardService
         $allowed = array_fill_keys($allowed, true);
 
         $labels = explode('.', $domain);
+        $candidates = [];
         for ($i = 0, $n = count($labels); $i < $n - 1; ++$i) {
-            $candidate = implode('.', array_slice($labels, $i));
+            $candidates[] = implode('.', array_slice($labels, $i));
+        }
+        foreach ($candidates as $candidate) {
             if (isset($allowed[$candidate])) {
                 return false;
             }
+        }
+        foreach ($candidates as $candidate) {
             if (isset($listed[$candidate]) || isset($blocked[$candidate])) {
                 return true;
             }
@@ -101,7 +106,7 @@ final class EmailDomainGuardService
         $out = [];
         foreach (preg_split('/[\s,;]+/', strtolower($raw)) ?: [] as $item) {
             $at = strrpos($item, '@');
-            $item = rtrim(false === $at ? $item : substr($item, $at + 1), '.');
+            $item = self::asciiDomain(false === $at ? $item : substr($item, $at + 1));
             if ('' !== $item && preg_match('/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9-]{2,63}$/', $item)) {
                 $out[$item] = true;
             }
@@ -131,6 +136,18 @@ final class EmailDomainGuardService
         sort($domains);
 
         return $domains;
+    }
+
+    /** Lowercase, trailing-dot-free domain; Unicode (IDN) domains in punycode. */
+    private static function asciiDomain(string $domain): string
+    {
+        $domain = rtrim(mb_strtolower(trim($domain)), '.');
+        if ('' !== $domain && preg_match('/[^\x00-\x7f]/', $domain) && function_exists('idn_to_ascii')) {
+            $ascii = idn_to_ascii($domain, IDNA_DEFAULT, INTL_IDNA_VARIANT_UTS46);
+            $domain = false === $ascii ? $domain : $ascii;
+        }
+
+        return $domain;
     }
 
     public static function message(): string
