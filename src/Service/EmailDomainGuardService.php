@@ -54,7 +54,7 @@ final class EmailDomainGuardService
     public static function isBlocked(string $email, ?array $listed = null, array $blocked = [], array $allowed = []): bool
     {
         $at = strrpos($email, '@');
-        if (false === $at || strlen($email) > 254) {
+        if (false === $at || strlen($email) > 320) {
             return false;
         }
         $domain = self::asciiDomain(substr($email, $at + 1));
