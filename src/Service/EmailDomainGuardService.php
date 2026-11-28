@@ -54,7 +54,7 @@ final class EmailDomainGuardService
     public static function isBlocked(string $email, ?array $listed = null, array $blocked = [], array $allowed = []): bool
     {
         $at = strrpos($email, '@');
-        if (false === $at) {
+        if (false === $at || strlen($email) > 254) {
             return false;
         }
         $domain = self::asciiDomain(substr($email, $at + 1));
@@ -143,8 +143,8 @@ final class EmailDomainGuardService
     {
         $domain = rtrim(mb_strtolower(trim($domain)), '.');
         if ('' !== $domain && preg_match('/[^\x00-\x7f]/', $domain) && function_exists('idn_to_ascii')) {
-            $ascii = idn_to_ascii($domain, IDNA_DEFAULT, INTL_IDNA_VARIANT_UTS46);
-            $domain = false === $ascii ? $domain : $ascii;
+            $ascii = idn_to_ascii($domain, IDNA_NONTRANSITIONAL_TO_ASCII, INTL_IDNA_VARIANT_UTS46);
+            $domain = false === $ascii ? $domain : rtrim($ascii, '.');
         }
 
         return $domain;

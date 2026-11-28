@@ -49,6 +49,8 @@ class EmailDomainGuardTest extends TestCase
     {
         $this->assertSame(['xn--vents-6wa.example'], EmailDomainGuardService::parseDomains('Ventąs.example'));
         $this->assertTrue(EmailDomainGuardService::isBlocked('a@VENTĄS.example', [], ['xn--vents-6wa.example']));
+        $this->assertSame(['xn--strae-oqa.example', 'example.com'], EmailDomainGuardService::parseDomains("straße.example\nexample.com。"));
+        $this->assertFalse(EmailDomainGuardService::isBlocked('a@' . str_repeat('a.', 200) . 'mailinator.com', ['mailinator.com' => true]));
     }
 
     public function testInvalidInputIsNotBlocked(): void
