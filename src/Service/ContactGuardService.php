@@ -145,7 +145,7 @@ final class ContactGuardService
         }
         $iso = (string) (\Context::getContext()->language->iso_code ?? 'en');
         $message = self::MESSAGES['verify'][$iso] ?? self::MESSAGES['verify']['en'];
-        if (self::isNewsletterController($controller) && \Tools::getValue('ajax')) {
+        if (self::isNewsletterController($controller) && ($controller->ajax || \Tools::getValue('ajax'))) {
             // ps_emailsubscription's subscription controller registers every
             // AJAX request, with or without `submitNewsletter`.
             header('Content-Type: application/json');

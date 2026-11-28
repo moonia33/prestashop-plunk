@@ -165,7 +165,7 @@ final class EmailDomainGuardService
         }
 
         $message = self::message();
-        if ($isNewsletter && !$isCustomerForm && self::isNewsletterController($controller) && \Tools::getValue('ajax')) {
+        if ($isNewsletter && !$isCustomerForm && self::isNewsletterController($controller) && ($controller->ajax || \Tools::getValue('ajax'))) {
             header('Content-Type: application/json');
             exit(json_encode(['nw_error' => true, 'msg' => $message]));
         }
