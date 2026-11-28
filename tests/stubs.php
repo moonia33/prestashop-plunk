@@ -478,6 +478,8 @@ class Module
 
 class FrontController
 {
+    /** @var bool */
+    public $ajax = false;
     /** @var Context */
     public $context;
     /** @var string */
