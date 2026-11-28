@@ -10,7 +10,8 @@ if (!defined('_PS_VERSION_')) {
 
 function upgrade_module_1_11_0(Plunkconnect $module): bool
 {
-    PlunkConnect\Config::set(PlunkConnect\Config::FEAT_BLOCK_DISPOSABLE, 1);
+    // Global value: the upgrade runs once for all shops, whatever the admin's shop context.
+    Configuration::updateGlobalValue(PlunkConnect\Config::FEAT_BLOCK_DISPOSABLE, 1);
     $module->enableServicesYaml();
 
     return (bool) Configuration::updateValue(PlunkConnect\Config::DB_VERSION, '1.11.0');
