@@ -10,6 +10,7 @@
 namespace PlunkConnect\Mapper;
 
 use PlunkConnect\Catalog\CatalogIds;
+use PlunkConnect\Service\PriceContext;
 
 final class CatalogMapper
 {
@@ -170,6 +171,7 @@ final class CatalogMapper
         }
 
         $quantity = (int) ($row['quantity'] ?? 0);
+        PriceContext::ensure();
         $price = \Product::getPriceStatic($idProduct, true, $idAttribute, 2, null, false, false);
         $sale = \Product::getPriceStatic($idProduct, true, $idAttribute, 2, null, false, true);
         if (null === $price) {
@@ -213,6 +215,7 @@ final class CatalogMapper
         $idProduct = (int) $row['id_product'];
         $idAttribute = null !== $combo ? (int) $combo['id_product_attribute'] : 0;
         $precision = 2;
+        PriceContext::ensure();
         $price = \Product::getPriceStatic($idProduct, true, $idAttribute, $precision, null, false, false);
         $sale = \Product::getPriceStatic($idProduct, true, $idAttribute, $precision, null, false, true);
         if (null === $price) {

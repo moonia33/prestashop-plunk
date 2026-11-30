@@ -4,6 +4,9 @@ All notable changes to `plunkconnect` are documented here.
 
 ## [Unreleased]
 
+### Fixed
+- PrestaShop 9: console commands (outbox worker, catalog sync, new-products) no longer die with "If no employee is assigned in the context, cart ID must be provided" – `PriceContext::ensure()` puts an empty cart into the CLI context before `Product::getPriceStatic()`. Release 1.11.1.
+
 ### Added
 - Disposable email domains are rejected (`FEAT_BLOCK_DISPOSABLE`, on by default): registration, guest checkout, identity and `ps_emailsubscription` requests whose email domain (or a parent domain) is on the bundled [disposable-email-domains](https://github.com/disposable-email-domains/disposable-email-domains) list lose their submit flag and show a localized error. Settings add extra blocked and never-blocked domains; regular privacy providers (Proton Mail, Tuta) are not on the list. `plunkconnect:email-domains:update` refreshes `data/disposable_domains.txt`. Release 1.11.0.
 
