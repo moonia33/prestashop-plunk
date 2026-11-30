@@ -34,13 +34,13 @@ final class OutboxProcessor
         $table = _DB_PREFIX_ . Outbox::TABLE;
         $db = \Db::getInstance();
 
-        $ids = array_map('intval', array_column($db->executeS(
-            'SELECT `id_outbox` FROM `' . $table . '`
-             WHERE `status` = \'' . pSQL(Outbox::STATUS_PENDING) . '\'
-               AND `next_attempt_at` <= \'' . pSQL(date('Y-m-d H:i:s')) . '\'
-             ORDER BY `id_outbox` ASC
-             LIMIT ' . max(1, $limit)
-        ) ?: [], 'id_outbox'));
+        // Contacts and events go first: a catalog burst (price rule, mass edit,
+        // full sync) must not hold subscriptions and carts behind it.
+        $limit = max(1, $limit);
+        $ids = $this->dueIds($db, $table, false, $limit);
+        if (count($ids) < $limit) {
+            $ids = array_merge($ids, $this->dueIds($db, $table, true, $limit - count($ids)));
+        }
 
         // Rows stuck in `processing` (crashed worker) become pending again.
         $db->execute(
@@ -326,6 +326,21 @@ final class OutboxProcessor
      * PATCH the merged docs; ids Plunk reports as notFound are requeued as
      * full upserts (they need every field, not just price/stock).
      */
+    /**
+     * @return int[]
+     */
+    private function dueIds(\Db $db, string $table, bool $catalog, int $limit): array
+    {
+        return array_map('intval', array_column($db->executeS(
+            'SELECT `id_outbox` FROM `' . $table . '`
+             WHERE `status` = \'' . pSQL(Outbox::STATUS_PENDING) . '\'
+               AND `next_attempt_at` <= \'' . pSQL(date('Y-m-d H:i:s')) . '\'
+               AND `endpoint` ' . ($catalog ? '' : 'NOT ') . 'LIKE \'catalog.%\'
+             ORDER BY `id_outbox` ASC
+             LIMIT ' . $limit
+        ) ?: [], 'id_outbox'));
+    }
+
     private function catalogPatchAndRequeue(PlunkClient $client, array $docs, string $idempotencyKey, int $idShop): array
     {
         $result = $client->catalogPatch($docs, $idempotencyKey);
