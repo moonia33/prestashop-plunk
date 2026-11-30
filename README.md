@@ -199,6 +199,7 @@ Response: `{"code": "BZ-7Q2K9XMP", "validUntil": "2026-12-11", "value": 10, "typ
 - Sąrašas paimtas iš [disposable-email-domains](https://github.com/disposable-email-domains/disposable-email-domains) (~10 tūkst. domenų). Proton Mail, Tuta ir kiti tikri privatumo paštai jame nėra.
 - Atnaujinimas: `php bin/console plunkconnect:email-domains:update [--dry-run]` (pvz. kas mėnesį per cron). Jei atsisiųsta mažiau nei 1000 domenų, sąrašas nekeičiamas.
 - Nustatymuose „Disposable email domains“: „Also block“ papildomi domenai, „Never block“ domenai, kurie niekada neblokuojami (nugali abu sąrašus).
+- „Block address patterns“: viso adreso šablonai, `*` bet kokie simboliai, `#` vienas ar daugiau skaitmenų (pvz. `mail#@protonmail.com` botų registracijoms). „Never block“ jų nepanaikina.
 - Tikrinama `actionFrontControllerInitAfter` metu: atmestai užklausai pašalinamas `submitCreate` / `submitNewsletter`, todėl klientas nesukuriamas, o lankytojas mato klaidą savo kalba. Naujienlaiškio AJAX užklausai grąžinamas `nw_error`.
 
 ### Contact form protection (Turnstile)

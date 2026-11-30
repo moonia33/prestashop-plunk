@@ -22,6 +22,25 @@ class EmailDomainGuardTest extends TestCase
         }
     }
 
+    public function testAddressPatterns(): void
+    {
+        $patterns = EmailDomainGuardService::DEFAULT_PATTERNS;
+        foreach (['mail6770936@protonmail.com', 'MAIL8177719@ProtonMail.com', 'mail7544963@proton.me', 'mail1@pm.me'] as $email) {
+            $this->assertTrue(EmailDomainGuardService::matchesPattern($email, $patterns), $email);
+        }
+        foreach (['mail@protonmail.com', 'mailx123@protonmail.com', 'xmail123@protonmail.com', 'mail123@gmail.com',
+            'mail123@protonmail.com.evil', 'jonas@protonmail.com'] as $email) {
+            $this->assertFalse(EmailDomainGuardService::matchesPattern($email, $patterns), $email);
+        }
+        $this->assertTrue(EmailDomainGuardService::matchesPattern('a.b@x.lt', ['*@x.lt']));
+        $this->assertFalse(EmailDomainGuardService::matchesPattern('a@xxlt', ['a@x.lt']));
+    }
+
+    public function testParsePatterns(): void
+    {
+        $this->assertSame(['mail#@protonmail.com', '*@spam.lt'], EmailDomainGuardService::parsePatterns("Mail#@ProtonMail.com\n*@spam.lt, mail#@protonmail.com\nbad pattern /x/ @nodomain"));
+    }
+
     public function testSubdomainsOfListedDomainsAreBlocked(): void
     {
         $listed = ['mailinator.com' => true];

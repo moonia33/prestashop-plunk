@@ -4,6 +4,9 @@ All notable changes to `plunkconnect` are documented here.
 
 ## [Unreleased]
 
+### Added
+- Blocked address patterns (`BLOCKED_EMAIL_PATTERNS`, settings „Block address patterns“): whole-address patterns with `*` (any characters) and `#` (digits) are rejected by the same registration / guest checkout / identity / newsletter guard. Defaults block the `mail1234567@protonmail.com` (also `protonmail.ch`, `proton.me`, `pm.me`) bot sign-ups; „Never block“ domains do not override patterns. Release 1.12.0.
+
 ### Fixed
 - Outbox worker claims contact and event rows before `catalog.*` rows, so a catalog burst (mass price change, full sync) no longer delays subscriptions, carts and orders behind tens of thousands of product patches. Release 1.11.2.
 
