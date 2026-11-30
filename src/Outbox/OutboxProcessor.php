@@ -66,7 +66,8 @@ final class OutboxProcessor
 
         $rows = $db->executeS(
             'SELECT * FROM `' . $table . '`
-             WHERE `locked_by` = \'' . pSQL($tag) . '\' AND `status` = \'' . pSQL(Outbox::STATUS_PROCESSING) . '\''
+             WHERE `locked_by` = \'' . pSQL($tag) . '\' AND `status` = \'' . pSQL(Outbox::STATUS_PROCESSING) . '\'
+             ORDER BY `endpoint` LIKE \'catalog.%\', `id_outbox`'
         ) ?: [];
 
         $stats['claimed'] = count($rows);
