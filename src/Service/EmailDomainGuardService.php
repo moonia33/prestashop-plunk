@@ -125,7 +125,7 @@ final class EmailDomainGuardService
 
     /**
      * Normalises a comma/space/newline separated pattern list; a pattern must
-     * contain `@` and a literal domain part.
+     * have a local and a domain part around `@`.
      *
      * @return string[]
      */
@@ -133,7 +133,7 @@ final class EmailDomainGuardService
     {
         $out = [];
         foreach (preg_split('/[\s,;]+/', strtolower($raw)) ?: [] as $item) {
-            if (preg_match('/^[a-z0-9._%+\-*#]+@[a-z0-9.\-*#]*\.[a-z0-9\-]{2,63}$/', $item)) {
+            if (preg_match('/^[a-z0-9._%+\-*#]+@[a-z0-9.\-*#]+$/', $item)) {
                 $out[$item] = true;
             }
         }

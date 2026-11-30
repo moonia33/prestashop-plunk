@@ -33,12 +33,13 @@ class EmailDomainGuardTest extends TestCase
             $this->assertFalse(EmailDomainGuardService::matchesPattern($email, $patterns), $email);
         }
         $this->assertTrue(EmailDomainGuardService::matchesPattern('a.b@x.lt', ['*@x.lt']));
+        $this->assertTrue(EmailDomainGuardService::matchesPattern('mail12@example.co.uk', ['mail#@example.*']));
         $this->assertFalse(EmailDomainGuardService::matchesPattern('a@xxlt', ['a@x.lt']));
     }
 
     public function testParsePatterns(): void
     {
-        $this->assertSame(['mail#@protonmail.com', '*@spam.lt'], EmailDomainGuardService::parsePatterns("Mail#@ProtonMail.com\n*@spam.lt, mail#@protonmail.com\nbad pattern /x/ @nodomain"));
+        $this->assertSame(['mail#@protonmail.com', '*@spam.lt', 'mail#@example.*'], EmailDomainGuardService::parsePatterns("Mail#@ProtonMail.com\n*@spam.lt, mail#@protonmail.com\nmail#@example.*\nbad pattern /x/ @nodomain nolocal@"));
     }
 
     public function testSubdomainsOfListedDomainsAreBlocked(): void
