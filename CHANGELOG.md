@@ -5,6 +5,9 @@ All notable changes to `plunkconnect` are documented here.
 ## [Unreleased]
 
 ### Fixed
+- Outbox worker claims contact and event rows before `catalog.*` rows, so a catalog burst (mass price change, full sync) no longer delays subscriptions, carts and orders behind tens of thousands of product patches. Release 1.11.2.
+
+### Fixed
 - PrestaShop 9: console commands (outbox worker, catalog sync, new-products) no longer die with "If no employee is assigned in the context, cart ID must be provided" – `PriceContext::ensure()` puts an empty cart into the CLI context before `Product::getPriceStatic()`. Release 1.11.1.
 
 ### Added

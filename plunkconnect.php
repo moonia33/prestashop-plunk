@@ -68,7 +68,7 @@ class Plunkconnect extends Module
     {
         $this->name = 'plunkconnect';
         $this->tab = 'advertising_marketing';
-        $this->version = '1.11.1';
+        $this->version = '1.11.2';
         $this->author = 'TV Parkas';
         $this->need_instance = 0;
         $this->bootstrap = true;
