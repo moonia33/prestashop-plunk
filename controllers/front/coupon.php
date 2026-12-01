@@ -48,6 +48,9 @@ class PlunkconnectCouponModuleFrontController extends ModuleFrontController
             if ('rate_limited' === $e->getMessage()) {
                 $this->respond(429, ['error' => 'rate_limited']);
             }
+            if ('already_redeemed' === $e->getMessage()) {
+                $this->respond(409, ['error' => 'already_redeemed']);
+            }
             $this->respond(500, ['error' => 'internal']);
         } catch (Throwable $e) {
             $this->respond(500, ['error' => 'internal']);

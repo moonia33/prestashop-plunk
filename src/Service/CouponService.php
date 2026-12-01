@@ -52,10 +52,18 @@ final class CouponService
 
         $idShop = (int) (\Context::getContext()->shop->id ?? 0);
 
-        // Idempotence: identical request returns the previously issued coupon.
+        // Idempotence: identical request returns the previously issued coupon while it is usable.
+        // A redeemed one is not handed out again and no new one is issued ('already_redeemed');
+        // an expired or retired unused one is replaced (e.g. a returning subscriber).
         $existing = self::findCoupon($email, $ruleName, $cartId, $executionId);
         if (null !== $existing) {
-            return $existing;
+            if (self::isRedeemed((int) $existing['id_cart_rule'])) {
+                throw new \RuntimeException('already_redeemed');
+            }
+            if (self::isUsable($existing)) {
+                return self::rowToResponse($existing);
+            }
+            self::releaseIdempotencyKey((int) $existing['id_plunk_coupon']);
         }
         // Reuse a still-usable coupon of this rule issued for another cart/execution.
         $live = self::findLiveCoupon($email, $ruleName);
@@ -224,15 +232,47 @@ final class CouponService
     private static function findCoupon(string $email, string $rule, int $cartId, string $executionId): ?array
     {
         $row = \Db::getInstance()->getRow(
-            'SELECT `code`, `date_exp`, `type`, `value`, `min_amount`
-             FROM `' . _DB_PREFIX_ . 'plunk_coupon`
-             WHERE `email` = \'' . pSQL($email) . '\'
-               AND `rule` = \'' . pSQL($rule) . '\'
-               AND `id_cart` = ' . $cartId . '
-               AND `execution_id` = \'' . pSQL($executionId) . '\''
+            'SELECT pc.`id_plunk_coupon`, pc.`id_cart_rule`, pc.`code`, pc.`date_exp`, pc.`type`, pc.`value`,
+                    pc.`min_amount`, cr.`active`, cr.`quantity`
+             FROM `' . _DB_PREFIX_ . 'plunk_coupon` pc
+             LEFT JOIN `' . _DB_PREFIX_ . 'cart_rule` cr ON cr.`id_cart_rule` = pc.`id_cart_rule`
+             WHERE pc.`email` = \'' . pSQL($email) . '\'
+               AND pc.`rule` = \'' . pSQL($rule) . '\'
+               AND pc.`id_cart` = ' . $cartId . '
+               AND pc.`execution_id` = \'' . pSQL($executionId) . '\''
         );
 
-        return is_array($row) ? self::rowToResponse($row) : null;
+        return is_array($row) ? $row : null;
+    }
+
+    /** Used in an order (a single-use code also drops to quantity 0 once redeemed). */
+    private static function isRedeemed(int $idCartRule): bool
+    {
+        return (int) \Db::getInstance()->getValue(
+            'SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'order_cart_rule` WHERE `id_cart_rule` = ' . $idCartRule
+        ) > 0;
+    }
+
+    /** @param array<string, mixed> $row findCoupon() row */
+    private static function isUsable(array $row): bool
+    {
+        return null !== $row['active']
+            && 1 === (int) $row['active']
+            && (int) $row['quantity'] > 0
+            && (string) $row['date_exp'] > date('Y-m-d H:i:s');
+    }
+
+    /**
+     * Frees the (email, rule, cart, execution) key of a spent coupon so a replacement can be
+     * issued under it; the old row stays as history.
+     */
+    private static function releaseIdempotencyKey(int $idPlunkCoupon): void
+    {
+        \Db::getInstance()->execute(
+            'UPDATE `' . _DB_PREFIX_ . 'plunk_coupon`
+             SET `execution_id` = LEFT(CONCAT(`execution_id`, \'#\', `id_plunk_coupon`), 64)
+             WHERE `id_plunk_coupon` = ' . $idPlunkCoupon
+        );
     }
 
     /**
