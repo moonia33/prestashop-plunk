@@ -49,6 +49,8 @@ final class Config
     /** Extra blocked / always-allowed email domains (comma or newline separated). */
     public const BLOCKED_EMAIL_DOMAINS = self::PREFIX . 'BLOCKED_EMAIL_DOMAINS';
     public const ALLOWED_EMAIL_DOMAINS = self::PREFIX . 'ALLOWED_EMAIL_DOMAINS';
+    /** Blocked whole-address patterns: `*` any characters, `#` one or more digits. */
+    public const BLOCKED_EMAIL_PATTERNS = self::PREFIX . 'BLOCKED_EMAIL_PATTERNS';
     public const TURNSTILE_SITE_KEY = self::PREFIX . 'TURNSTILE_SITE_KEY';
     public const TURNSTILE_SECRET = self::PREFIX . 'TURNSTILE_SECRET';
     /** Comma-separated frontend hostnames accepted from Siteverify; empty = shop domains. */
@@ -75,7 +77,7 @@ final class Config
         self::FEAT_CART, self::FEAT_ORDERS, self::FEAT_FEED, self::FEAT_COUPONS,
         self::FEAT_BACKINSTOCK, self::FEAT_PK_CAPTURE,
         self::FEAT_CATALOG_SYNC, self::FEAT_FORMS, self::FEAT_CONTACT_TURNSTILE, self::FEAT_NEWSLETTER_TURNSTILE,
-        self::FEAT_BLOCK_DISPOSABLE, self::BLOCKED_EMAIL_DOMAINS, self::ALLOWED_EMAIL_DOMAINS,
+        self::FEAT_BLOCK_DISPOSABLE, self::BLOCKED_EMAIL_DOMAINS, self::ALLOWED_EMAIL_DOMAINS, self::BLOCKED_EMAIL_PATTERNS,
         self::TURNSTILE_SITE_KEY, self::TURNSTILE_SECRET, self::TURNSTILE_HOSTNAMES,
         self::CATALOG_LAST_SYNC, self::CATALOG_FULL_SYNC_AT,
         self::CONSENT_SOURCE, self::SHOP_CODE,

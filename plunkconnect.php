@@ -68,7 +68,7 @@ class Plunkconnect extends Module
     {
         $this->name = 'plunkconnect';
         $this->tab = 'advertising_marketing';
-        $this->version = '1.11.2';
+        $this->version = '1.12.0';
         $this->author = 'TV Parkas';
         $this->need_instance = 0;
         $this->bootstrap = true;
@@ -145,6 +145,7 @@ class Plunkconnect extends Module
         Config::set(Config::FEAT_CONTACT_TURNSTILE, 0);
         Config::set(Config::FEAT_NEWSLETTER_TURNSTILE, 0);
         Config::set(Config::FEAT_BLOCK_DISPOSABLE, 1);
+        Config::set(Config::BLOCKED_EMAIL_PATTERNS, implode(',', EmailDomainGuardService::DEFAULT_PATTERNS));
         Config::set(Config::CONSENT_SOURCE, 'website_signup');
         Config::set(Config::DB_VERSION, $this->version);
 
@@ -648,6 +649,7 @@ class Plunkconnect extends Module
         foreach ([Config::BLOCKED_EMAIL_DOMAINS, Config::ALLOWED_EMAIL_DOMAINS] as $key) {
             Config::set($key, implode(',', EmailDomainGuardService::parseDomains((string) Tools::getValue($key))));
         }
+        Config::set(Config::BLOCKED_EMAIL_PATTERNS, implode(',', EmailDomainGuardService::parsePatterns((string) Tools::getValue(Config::BLOCKED_EMAIL_PATTERNS))));
         foreach ([Config::PUBLIC_KEY, Config::SECRET_KEY, Config::TURNSTILE_SECRET] as $key) {
             $value = trim((string) Tools::getValue($key));
             if ('' !== $value) {
@@ -824,6 +826,8 @@ class Plunkconnect extends Module
                         'desc' => $this->l('One domain per line, on top of the bundled disposable list (subdomains included).')],
                     ['type' => 'textarea', 'label' => $this->l('Never block'), 'name' => Config::ALLOWED_EMAIL_DOMAINS, 'rows' => 4,
                         'desc' => $this->l('One domain per line; overrides the lists above.')],
+                    ['type' => 'textarea', 'label' => $this->l('Block address patterns'), 'name' => Config::BLOCKED_EMAIL_PATTERNS, 'rows' => 4,
+                        'desc' => $this->l('One per line, whole address: * any characters, # one or more digits, e.g. mail#@protonmail.com. Not affected by "Never block".')],
                 ],
                 'submit' => ['title' => $this->l('Save')],
             ]],
@@ -951,6 +955,7 @@ class Plunkconnect extends Module
             Config::TURNSTILE_HOSTNAMES => Config::get(Config::TURNSTILE_HOSTNAMES),
             Config::BLOCKED_EMAIL_DOMAINS => str_replace(',', "\n", (string) Config::get(Config::BLOCKED_EMAIL_DOMAINS)),
             Config::ALLOWED_EMAIL_DOMAINS => str_replace(',', "\n", (string) Config::get(Config::ALLOWED_EMAIL_DOMAINS)),
+            Config::BLOCKED_EMAIL_PATTERNS => str_replace(',', "\n", (string) Config::get(Config::BLOCKED_EMAIL_PATTERNS)),
             Config::CONSENT_SOURCE => Config::get(Config::CONSENT_SOURCE),
             Config::SHOP_CODE => Config::get(Config::SHOP_CODE),
             Config::CONSENT_COOKIE => Config::get(Config::CONSENT_COOKIE),

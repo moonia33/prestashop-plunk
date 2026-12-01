@@ -6,7 +6,9 @@
  *
  * The bundled list comes from github.com/disposable-email-domains (refresh it
  * with `plunkconnect:email-domains:update`). Shop-level extra blocked and
- * allowed domains are kept in module settings; allowed wins.
+ * allowed domains are kept in module settings; allowed wins. Address
+ * patterns (`mail#@protonmail.com`) catch bot sign-ups on regular providers
+ * and are not overridden by allowed domains.
  */
 
 namespace PlunkConnect\Service;
@@ -25,6 +27,9 @@ final class EmailDomainGuardService
         'ru' => 'Одноразовые адреса электронной почты не принимаются. Укажите ваш постоянный адрес.',
         'en' => 'Disposable email addresses are not accepted. Please enter your regular email address.',
     ];
+
+    /** Bot sign-ups seen on the MUZOS shops and BZ: mail + 7 digits on Proton. */
+    public const DEFAULT_PATTERNS = ['mail#@protonmail.com', 'mail#@protonmail.ch', 'mail#@proton.me', 'mail#@pm.me'];
 
     /** @var array<string, true>|null */
     private static ?array $listed = null;
@@ -84,15 +89,56 @@ final class EmailDomainGuardService
         return false;
     }
 
-    /** Shop check: bundled list plus the shop's extra blocked/allowed domains. */
+    /** Shop check: bundled list, the shop's extra blocked/allowed domains and address patterns. */
     public static function isBlockedForShop(string $email): bool
     {
-        return self::isBlocked(
-            $email,
-            null,
-            self::parseDomains((string) Config::get(Config::BLOCKED_EMAIL_DOMAINS)),
-            self::parseDomains((string) Config::get(Config::ALLOWED_EMAIL_DOMAINS))
-        );
+        return self::matchesPattern($email, self::parsePatterns((string) Config::get(Config::BLOCKED_EMAIL_PATTERNS)))
+            || self::isBlocked(
+                $email,
+                null,
+                self::parseDomains((string) Config::get(Config::BLOCKED_EMAIL_DOMAINS)),
+                self::parseDomains((string) Config::get(Config::ALLOWED_EMAIL_DOMAINS))
+            );
+    }
+
+    /**
+     * Whole-address match, case-insensitive: `*` is any run of characters,
+     * `#` one or more digits; everything else is literal.
+     *
+     * @param string[] $patterns
+     */
+    public static function matchesPattern(string $email, array $patterns): bool
+    {
+        $email = strtolower(trim($email));
+        if ('' === $email || strlen($email) > 320) {
+            return false;
+        }
+        foreach ($patterns as $pattern) {
+            $regex = '/^' . strtr(preg_quote($pattern, '/'), ['\\*' => '.*', '\\#' => '[0-9]+']) . '$/';
+            if (preg_match($regex, $email)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Normalises a comma/space/newline separated pattern list; a pattern must
+     * have a local and a domain part around `@`.
+     *
+     * @return string[]
+     */
+    public static function parsePatterns(string $raw): array
+    {
+        $out = [];
+        foreach (preg_split('/[\s,;]+/', strtolower($raw)) ?: [] as $item) {
+            if (preg_match('/^[a-z0-9._%+\-*#]+@[a-z0-9.\-*#]+$/', $item)) {
+                $out[$item] = true;
+            }
+        }
+
+        return array_keys($out);
     }
 
     /**
