@@ -270,7 +270,9 @@ final class CouponService
     {
         \Db::getInstance()->execute(
             'UPDATE `' . _DB_PREFIX_ . 'plunk_coupon`
-             SET `execution_id` = LEFT(CONCAT(`execution_id`, \'#\', `id_plunk_coupon`), 64)
+             SET `execution_id` = CONCAT(
+                 LEFT(`execution_id`, 63 - CHAR_LENGTH(`id_plunk_coupon`)), \'#\', `id_plunk_coupon`
+             )
              WHERE `id_plunk_coupon` = ' . $idPlunkCoupon
         );
     }
