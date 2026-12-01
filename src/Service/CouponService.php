@@ -64,11 +64,13 @@ final class CouponService
                 return self::rowToResponse($existing);
             }
             self::releaseIdempotencyKey((int) $existing['id_plunk_coupon']);
-        }
-        // Reuse a still-usable coupon of this rule issued for another cart/execution.
-        $live = self::findLiveCoupon($email, $ruleName);
-        if (null !== $live) {
-            return $live;
+        } else {
+            // Reuse a still-usable coupon of this rule issued for another cart/execution. Not for a
+            // replacement: the new code must be bound to this key so a later repeat can see its redemption.
+            $live = self::findLiveCoupon($email, $ruleName);
+            if (null !== $live) {
+                return $live;
+            }
         }
         // Rate limit: rolling 30 days.
         if (self::countRecent($email, $ruleName) >= self::MAX_PER_RULE_30D) {
