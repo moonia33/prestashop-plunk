@@ -225,9 +225,9 @@ final class CouponService
     }
 
     /**
-     * Idempotent lookup: same email+rule+cart/execution returns same coupon.
+     * Idempotent lookup: the coupon row issued for the same email+rule+cart/execution, with its cart rule state.
      *
-     * @return array{code:string,validUntil:string,value:float,type:string,minAmount:float}|null
+     * @return array<string, mixed>|null
      */
     private static function findCoupon(string $email, string $rule, int $cartId, string $executionId): ?array
     {
