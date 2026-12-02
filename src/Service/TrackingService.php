@@ -166,6 +166,7 @@ final class TrackingService
         // Login mid-session also identifies the visitor: flush buffered views.
         self::flushAnonymousViews($email, $idLang);
 
+        PriceContext::forCart($cart);
         $cartData = (new CartMapper())->map($cart, $idShop, $idLang);
         $itemsCount = array_sum(array_column($cartData['items'], 'quantity'));
 

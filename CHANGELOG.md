@@ -5,6 +5,9 @@ All notable changes to `plunkconnect` are documented here.
 ## [Unreleased]
 
 ### Fixed
+- Front office: a logged-in customer with products in the cart no longer gets "If no employee is assigned in the context, cart ID must be provided" on every page. `FrontController::init()` saves the cart (actionCartSave / actionObjectCartUpdateAfter) before it puts the cart into the context; `TrackingService::cartUpdated()` now calls `PriceContext::forCart()` before `Cart::getProducts()`. Release 1.12.2.
+
+### Fixed
 - Coupons: a repeated request (same email + rule + cart + `executionId`, e.g. a returning subscriber re-entering the welcome flow) no longer returns an expired or retired code. An unused spent code is replaced by a new one; a code already redeemed in an order is not reissued and the endpoint answers `409 already_redeemed`. Release 1.12.1.
 
 ### Added
