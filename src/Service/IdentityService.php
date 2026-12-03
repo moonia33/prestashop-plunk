@@ -68,6 +68,7 @@ final class IdentityService
         if (!$token) {
             return null;
         }
+
         return self::decodeEmailToken((string) $token);
     }
 
