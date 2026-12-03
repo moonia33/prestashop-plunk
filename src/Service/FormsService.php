@@ -116,9 +116,6 @@ final class FormsService
         if ($customer && $customer->newsletter) {
             return true;
         }
-        if (null !== IdentityService::emailFromCookie()) {
-            return true;
-        }
         $email = IdentityService::email($context);
         if (null === $email) {
             return false;
