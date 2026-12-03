@@ -97,13 +97,13 @@ final class SubscriptionService
         // is unchanged, which looks like "contact missing" in the response).
         $customerMatched = (int) $db->getValue(
             'SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'customer`
-             WHERE `email` = \'' . pSQL($email) . '\'' . $shopFilter
+             WHERE `email` = \'' . pSQL($email) . '\' AND `deleted` = 0' . $shopFilter
         );
 
         $db->execute(
             'UPDATE `' . _DB_PREFIX_ . 'customer`
              SET `newsletter` = ' . $flag . ', `date_upd` = \'' . pSQL(date('Y-m-d H:i:s')) . '\'
-             WHERE `email` = \'' . pSQL($email) . '\'' . $shopFilter
+             WHERE `email` = \'' . pSQL($email) . '\' AND `deleted` = 0' . $shopFilter
         );
         $customerRows = (int) $db->Affected_Rows();
 
