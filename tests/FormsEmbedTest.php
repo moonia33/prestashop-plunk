@@ -66,4 +66,14 @@ class FormsEmbedTest extends TestCase
         $this->assertSame(3, substr_count($html, '</script>'));
         $this->assertStringNotContainsString('<script>alert', $html);
     }
+
+    public function testArrivedFromEmail(): void
+    {
+        $this->assertTrue(FormsService::arrivedFromEmail(['utm_source' => 'plunk', 'utm_medium' => 'email']));
+        $this->assertTrue(FormsService::arrivedFromEmail(['utm_source' => 'Plunk']));
+        $this->assertTrue(FormsService::arrivedFromEmail(['pk_e' => 'token']));
+        $this->assertFalse(FormsService::arrivedFromEmail(['utm_source' => 'fb', 'utm_medium' => 'paid']));
+        $this->assertFalse(FormsService::arrivedFromEmail(['utm_source' => ['plunk']]));
+        $this->assertFalse(FormsService::arrivedFromEmail([]));
+    }
 }
