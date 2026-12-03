@@ -77,12 +77,16 @@ class ReconcileSubscribersCommand extends Command
                 $plunkSubscribed = (bool) ($contact['subscribed'] ?? false);
                 $differs = $this->psDiffers($email, $plunkSubscribed, $idShop);
                 if (null === $differs) {
-                    // No PS row at all: nothing to write, but a subscribed contact is still Plunk-only.
+                    // No PS row at all: --apply creates a newsletter row for a subscribed contact.
                     if ($plunkSubscribed) {
                         ++$stats['plunk_only'];
-                        ++$stats['not_in_ps'];
                         if (!$apply) {
+                            ++$stats['not_in_ps'];
                             $output->writeln('  in_plunk_only: ' . EmailMask::mask($email));
+                        } elseif (SubscriptionService::applyWebhook($email, true, $idShop)['created']) {
+                            ++$stats['subscribed_in_ps'];
+                        } else {
+                            ++$stats['not_in_ps'];
                         }
                     }
                     continue;

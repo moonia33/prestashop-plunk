@@ -110,7 +110,8 @@ final class SubscriptionService
         $guestRows = 0;
         $guestMatched = 0;
         // ps_emailsubscription exists only when the module is installed.
-        if ($db->executeS('SHOW TABLES LIKE \'' . _DB_PREFIX_ . 'emailsubscription\'')) {
+        $guestTable = (bool) $db->executeS('SHOW TABLES LIKE \'' . _DB_PREFIX_ . 'emailsubscription\'');
+        if ($guestTable) {
             $guestMatched = (int) $db->getValue(
                 'SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'emailsubscription`
                  WHERE `email` = \'' . pSQL($email) . '\'' . $shopFilter
@@ -123,10 +124,27 @@ final class SubscriptionService
             $guestRows = (int) $db->Affected_Rows();
         }
 
+        $created = 0;
+        if ($subscribed && 0 === $customerMatched + $guestMatched && $guestTable) {
+            // Subscribed in Plunk only (import, another form): PS keeps a newsletter row too.
+            $shop = new \Shop((int) ($idShop ?: \Context::getContext()->shop->id));
+            $created = (int) $db->insert('emailsubscription', [
+                'id_shop' => (int) $shop->id,
+                'id_shop_group' => (int) $shop->id_shop_group,
+                'email' => pSQL($email),
+                'newsletter_date_add' => date('Y-m-d H:i:s'),
+                'ip_registration_newsletter' => '',
+                'http_referer' => 'plunk',
+                'active' => 1,
+                'id_lang' => (int) \Configuration::get('PS_LANG_DEFAULT', null, null, (int) $shop->id),
+            ]);
+        }
+
         return [
             'customer_rows' => $customerRows,
-            'emailsubscription_rows' => $guestRows,
+            'emailsubscription_rows' => $guestRows + $created,
             'matched' => $customerMatched + $guestMatched,
+            'created' => $created,
         ];
     }
 

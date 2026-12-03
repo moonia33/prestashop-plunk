@@ -68,9 +68,23 @@ final class IdentityService
         if (!$token) {
             return null;
         }
-        $hmac = self::hmac();
+        return self::decodeEmailToken((string) $token);
+    }
 
-        return $hmac ? $hmac->decodeEmailToken((string) $token) : null;
+    /**
+     * Email of a `pk_e` token signed by this shop (webhook secret) or by Plunk
+     * at send time (key derived from the Plunk secret key).
+     */
+    public static function decodeEmailToken(string $token): ?string
+    {
+        $hmac = self::hmac();
+        $email = $hmac ? $hmac->decodeEmailToken($token) : null;
+        if (null !== $email) {
+            return $email;
+        }
+        $secretKey = (string) Config::get(Config::SECRET_KEY);
+
+        return '' !== $secretKey ? HmacService::forEmailLinks($secretKey)->decodeEmailToken($token) : null;
     }
 
     /**
@@ -86,11 +100,7 @@ final class IdentityService
         if (!$token || !is_string($token)) {
             return;
         }
-        $hmac = self::hmac();
-        if (!$hmac || !$hmac->decodeEmailToken($token)) {
-            return;
-        }
-        if (headers_sent()) {
+        if (null === self::decodeEmailToken($token) || headers_sent()) {
             return;
         }
         setcookie(self::COOKIE_NAME, $token, [
@@ -100,6 +110,28 @@ final class IdentityService
             'httponly' => true,
             'samesite' => 'Lax',
         ]);
+        // The token holds the address: drop it from the URL before analytics see it.
+        if ('GET' === ($_SERVER['REQUEST_METHOD'] ?? '')) {
+            header('Cache-Control: no-store');
+            header('Location: ' . self::withoutParam((string) ($_SERVER['REQUEST_URI'] ?? '/'), 'pk_e'), true, 302);
+            exit;
+        }
+    }
+
+    /**
+     * Request URI without one query parameter; path, other parameters and order kept.
+     */
+    public static function withoutParam(string $uri, string $name): string
+    {
+        $parts = explode('?', $uri, 2);
+        if (!isset($parts[1])) {
+            return $uri;
+        }
+        $kept = array_filter(explode('&', $parts[1]), function (string $pair) use ($name) {
+            return '' !== $pair && urldecode(explode('=', $pair, 2)[0]) !== $name;
+        });
+
+        return $parts[0] . ($kept ? '?' . implode('&', $kept) : '');
     }
 
     /**

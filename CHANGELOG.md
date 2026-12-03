@@ -4,6 +4,10 @@ All notable changes to `plunkconnect` are documented here.
 
 ## [Unreleased]
 
+### Added
+- Email links: `pk_e` tokens signed by Plunk at send time (key `HMAC-SHA256(Plunk secret key, "plunkconnect:pk_e")`) are accepted next to the shop-signed ones, so a click in any Plunk email identifies the visitor (survey, coupon reminder, known subscriber). After the `plunk_id` cookie is set the shop redirects to the same URL without `pk_e`, so the address does not reach analytics. Release 1.14.0.
+- Subscriptions: a Plunk subscribe webhook or `plunkconnect:subscribers:reconcile --apply` for an address PS has no row for creates an active `ps_emailsubscription` row (`http_referer = plunk`), so imported subscribers are subscribers in PS too. Release 1.14.0.
+
 ### Fixed
 - Signup forms: `window.PlunkForms.subscribed` is now also true for a visitor who lands from a Plunk email (`utm_source=plunk` or `pk_e`), or whose address (logged in, guest checkout, or the `plunk_id` cookie from an earlier email click) is subscribed in `ps_customer` or `ps_emailsubscription`. Forms with „Hide for subscribers“ no longer ask existing subscribers to sign up (and confirm) again. Release 1.12.3.
 

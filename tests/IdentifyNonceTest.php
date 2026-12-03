@@ -23,4 +23,12 @@ final class IdentifyNonceTest extends TestCase
         $this->assertFalse(IdentityService::nonceFresh('', $now));
         $this->assertFalse(IdentityService::nonceFresh($now . '.' . self::RANDOM . "\n", $now));
     }
+
+    public function testWithoutParamDropsOnlyThatParameter(): void
+    {
+        $this->assertSame('/p/1?utm_source=plunk&x=1', IdentityService::withoutParam('/p/1?pk_e=a.b&utm_source=plunk&x=1', 'pk_e'));
+        $this->assertSame('/p/1', IdentityService::withoutParam('/p/1?pk_e=a.b', 'pk_e'));
+        $this->assertSame('/p/1', IdentityService::withoutParam('/p/1', 'pk_e'));
+        $this->assertSame('/?a=pk_e', IdentityService::withoutParam('/?a=pk_e&pk_e=x', 'pk_e'));
+    }
 }

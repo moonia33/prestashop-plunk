@@ -46,4 +46,13 @@ class HmacServiceTest extends TestCase
         $token = $hmac->encodeEmailToken('u+s.e/r@example.com');
         $this->assertMatchesRegularExpression('/^[A-Za-z0-9_\-.]+$/', $token);
     }
+
+    public function testPlunkSignedEmailLinkToken(): void
+    {
+        // Same vector as apps/api EmailUtmService.test.ts in moonia33/plunk.
+        $token = 'dXNlckBleGFtcGxlLmNvbQ.1183a093d1937050cf0e7e0acb78b0c9999181eaf2d1e32c6b816c3fed7dee20';
+        $this->assertSame('user@example.com', HmacService::forEmailLinks('sk_test_123')->decodeEmailToken($token));
+        $this->assertNull(HmacService::forEmailLinks('sk_other')->decodeEmailToken($token));
+        $this->assertNull((new HmacService('sk_test_123'))->decodeEmailToken($token));
+    }
 }
