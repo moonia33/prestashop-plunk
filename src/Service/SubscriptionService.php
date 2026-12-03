@@ -82,7 +82,7 @@ final class SubscriptionService
      * Apply a Plunk webhook to PrestaShop subscription sources.
      * Idempotent: UPDATEs are no-ops when the flag already matches.
      *
-     * @return array{customer_rows:int,emailsubscription_rows:int,matched:int}
+     * @return array{customer_rows:int,emailsubscription_rows:int,matched:int,created:int}
      */
     public static function applyWebhook(string $email, bool $subscribed, ?int $idShop = null): array
     {
