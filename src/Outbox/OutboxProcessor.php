@@ -222,6 +222,12 @@ final class OutboxProcessor
             case 'contacts':
                 return $client->upsertContact($payload, $row['uuid']);
 
+            case 'form.answer':
+                return $client->answerForm((string) ($payload['form'] ?? ''), [
+                    'email' => (string) ($payload['email'] ?? ''),
+                    'fields' => (object) ($payload['fields'] ?? []),
+                ], $row['uuid']);
+
             case 'contacts_ifnew':
                 // Backfill: do not change `subscribed` of an existing contact.
                 // A failed lookup is retried - it must not be treated as "not found".

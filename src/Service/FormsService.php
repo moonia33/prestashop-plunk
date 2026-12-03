@@ -33,13 +33,78 @@ final class FormsService
         $idLang = (int) ($context->language->id ?? 0);
         $customer = $context->customer ?? null;
         $loggedIn = $customer instanceof \Customer && $customer->id && $customer->isLogged();
+        $known = self::knownSubscriber($context, $loggedIn ? $customer : null);
 
-        return self::render($apiUrl, [
+        $config = [
             'key' => $publicKey,
             'locale' => LocaleMapper::forLang($idLang),
-            'subscribed' => self::arrivedFromEmail($_GET) || self::knownSubscriber($context, $loggedIn ? $customer : null),
+            'subscribed' => $known || self::arrivedFromEmail($_GET),
             'customer' => $loggedIn && self::hasValidOrder((int) $customer->id),
-        ], self::identifyConfig($context));
+        ];
+        $email = IdentityService::verifiedEmail($context);
+        $idShop = (int) ($context->shop->id ?? 0);
+        if (null !== $email && ConsentService::marketingAllowed() && self::emailSubscribed($email, $idShop)) {
+            if ('' !== (string) Config::get(Config::SECRET_KEY)) {
+                $config['survey'] = ['url' => $context->link->getModuleLink('plunkconnect', 'survey'), 'token' => IdentityService::ensureIdentifyNonce()];
+            }
+            if (Config::getBool(Config::FEAT_COUPONS) && !in_array(self::page($context), self::NO_COUPON_PAGES, true)) {
+                $coupon = CouponService::liveForEmail($email, $idShop);
+                if (null !== $coupon) {
+                    $config['coupon'] = [
+                        'code' => $coupon['code'],
+                        'value' => self::couponLabel($coupon['type'], $coupon['value'], (string) ($context->currency->sign ?? '€')),
+                        'until' => $coupon['validUntil'],
+                    ];
+                }
+            }
+        }
+
+        return self::render($apiUrl, $config, self::identifyConfig($context));
+    }
+
+    private const NO_COUPON_PAGES = ['order', 'order-confirmation', 'orderconfirmation'];
+
+    private static function page(\Context $context): string
+    {
+        $controller = $context->controller ?? null;
+
+        return is_object($controller) ? (string) ($controller->php_self ?? '') : '';
+    }
+
+    public static function couponLabel(string $type, float $value, string $currencySign): string
+    {
+        $number = rtrim(rtrim(number_format($value, 2, ',', ''), '0'), ',');
+
+        return 'percent' === $type ? $number . ' %' : $number . ' ' . $currencySign;
+    }
+
+    /**
+     * Answer posted by the embed: `{key: [option, ...]}` with at most 3 keys
+     * and 30 options each. Plunk keeps only the form's own options.
+     *
+     * @return array<string, array<int, string>>
+     */
+    public static function parseAnswer(string $json): array
+    {
+        $raw = json_decode($json, true);
+        if (!is_array($raw)) {
+            return [];
+        }
+        $fields = [];
+        foreach ($raw as $key => $values) {
+            if (count($fields) >= 3 || !is_string($key) || !preg_match('/^[a-zA-Z][a-zA-Z0-9_]{0,63}$/D', $key) || !is_array($values)) {
+                continue;
+            }
+            $clean = [];
+            foreach ($values as $value) {
+                if (is_string($value) && preg_match('/^[a-z0-9][a-z0-9_-]{0,63}$/D', $value)) {
+                    $clean[$value] = true;
+                }
+            }
+            $fields[$key] = array_slice(array_keys($clean), 0, 30);
+        }
+
+        return $fields;
     }
 
     /**
@@ -117,11 +182,13 @@ final class FormsService
             return true;
         }
         $email = IdentityService::email($context);
-        if (null === $email) {
-            return false;
-        }
+
+        return null !== $email && self::emailSubscribed($email, (int) ($context->shop->id ?? 0));
+    }
+
+    private static function emailSubscribed(string $email, int $idShop): bool
+    {
         $db = \Db::getInstance();
-        $idShop = (int) ($context->shop->id ?? 0);
         $shopFilter = $idShop ? ' AND `id_shop` = ' . $idShop : '';
         if ($db->getValue('SELECT 1 FROM `' . _DB_PREFIX_ . 'customer` WHERE `email` = \'' . pSQL($email) . '\' AND `newsletter` = 1' . $shopFilter)) {
             return true;
