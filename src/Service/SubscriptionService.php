@@ -116,10 +116,13 @@ final class SubscriptionService
                 'SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'emailsubscription`
                  WHERE `email` = \'' . pSQL($email) . '\'' . $shopFilter
             );
-            $db->execute(
-                'UPDATE `' . _DB_PREFIX_ . 'emailsubscription`
-                 SET `active` = ' . $flag . '
-                 WHERE `email` = \'' . pSQL($email) . '\'' . $shopFilter
+            // Unsubscribe deletes the guest row like ps_emailsubscription does:
+            // an inactive row makes its signup form answer "already registered".
+            $db->execute($subscribed
+                ? 'UPDATE `' . _DB_PREFIX_ . 'emailsubscription` SET `active` = 1
+                   WHERE `email` = \'' . pSQL($email) . '\'' . $shopFilter
+                : 'DELETE FROM `' . _DB_PREFIX_ . 'emailsubscription`
+                   WHERE `email` = \'' . pSQL($email) . '\'' . $shopFilter
             );
             $guestRows = (int) $db->Affected_Rows();
         }
