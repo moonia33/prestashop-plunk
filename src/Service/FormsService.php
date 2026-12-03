@@ -42,10 +42,13 @@ final class FormsService
             'customer' => $loggedIn && self::hasValidOrder((int) $customer->id),
         ];
         $email = IdentityService::verifiedEmail($context);
-        if (null !== $email && $known && '' !== (string) Config::get(Config::SECRET_KEY) && ConsentService::marketingAllowed()) {
-            $config['survey'] = ['url' => $context->link->getModuleLink('plunkconnect', 'survey'), 'token' => IdentityService::ensureIdentifyNonce()];
+        $idShop = (int) ($context->shop->id ?? 0);
+        if (null !== $email && ConsentService::marketingAllowed() && self::emailSubscribed($email, $idShop)) {
+            if ('' !== (string) Config::get(Config::SECRET_KEY)) {
+                $config['survey'] = ['url' => $context->link->getModuleLink('plunkconnect', 'survey'), 'token' => IdentityService::ensureIdentifyNonce()];
+            }
             if (Config::getBool(Config::FEAT_COUPONS) && !in_array(self::page($context), self::NO_COUPON_PAGES, true)) {
-                $coupon = CouponService::liveForEmail($email, (int) ($context->shop->id ?? 0));
+                $coupon = CouponService::liveForEmail($email, $idShop);
                 if (null !== $coupon) {
                     $config['coupon'] = [
                         'code' => $coupon['code'],
@@ -179,11 +182,13 @@ final class FormsService
             return true;
         }
         $email = IdentityService::email($context);
-        if (null === $email) {
-            return false;
-        }
+
+        return null !== $email && self::emailSubscribed($email, (int) ($context->shop->id ?? 0));
+    }
+
+    private static function emailSubscribed(string $email, int $idShop): bool
+    {
         $db = \Db::getInstance();
-        $idShop = (int) ($context->shop->id ?? 0);
         $shopFilter = $idShop ? ' AND `id_shop` = ' . $idShop : '';
         if ($db->getValue('SELECT 1 FROM `' . _DB_PREFIX_ . 'customer` WHERE `email` = \'' . pSQL($email) . '\' AND `newsletter` = 1' . $shopFilter)) {
             return true;
