@@ -190,7 +190,7 @@ final class FormsService
     {
         $db = \Db::getInstance();
         $shopFilter = $idShop ? ' AND `id_shop` = ' . $idShop : '';
-        if ($db->getValue('SELECT 1 FROM `' . _DB_PREFIX_ . 'customer` WHERE `email` = \'' . pSQL($email) . '\' AND `newsletter` = 1' . $shopFilter)) {
+        if ($db->getValue('SELECT 1 FROM `' . _DB_PREFIX_ . 'customer` WHERE `email` = \'' . pSQL($email) . '\' AND `newsletter` = 1 AND `deleted` = 0' . $shopFilter)) {
             return true;
         }
 

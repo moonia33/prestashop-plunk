@@ -18,6 +18,15 @@ final class HmacService
         $this->secret = $secret;
     }
 
+    /**
+     * Signer of the `pk_e` tokens Plunk adds to shop links at send time: the
+     * key is derived from the project's Plunk secret key, which both sides know.
+     */
+    public static function forEmailLinks(string $plunkSecretKey): self
+    {
+        return new self(hash_hmac('sha256', 'plunkconnect:pk_e', $plunkSecretKey));
+    }
+
     public function sign(string $payload): string
     {
         return hash_hmac('sha256', $payload, $this->secret);

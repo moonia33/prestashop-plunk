@@ -68,9 +68,24 @@ final class IdentityService
         if (!$token) {
             return null;
         }
-        $hmac = self::hmac();
 
-        return $hmac ? $hmac->decodeEmailToken((string) $token) : null;
+        return self::decodeEmailToken((string) $token);
+    }
+
+    /**
+     * Email of a `pk_e` token signed by this shop (webhook secret) or by Plunk
+     * at send time (key derived from the Plunk secret key).
+     */
+    public static function decodeEmailToken(string $token): ?string
+    {
+        $hmac = self::hmac();
+        $email = $hmac ? $hmac->decodeEmailToken($token) : null;
+        if (null !== $email) {
+            return $email;
+        }
+        $secretKey = (string) Config::get(Config::SECRET_KEY);
+
+        return '' !== $secretKey ? HmacService::forEmailLinks($secretKey)->decodeEmailToken($token) : null;
     }
 
     /**
@@ -86,11 +101,7 @@ final class IdentityService
         if (!$token || !is_string($token)) {
             return;
         }
-        $hmac = self::hmac();
-        if (!$hmac || !$hmac->decodeEmailToken($token)) {
-            return;
-        }
-        if (headers_sent()) {
+        if (null === self::decodeEmailToken($token) || headers_sent()) {
             return;
         }
         setcookie(self::COOKIE_NAME, $token, [
@@ -100,6 +111,48 @@ final class IdentityService
             'httponly' => true,
             'samesite' => 'Lax',
         ]);
+        // The token holds the address: drop it from the URL before analytics see it.
+        if ('GET' === ($_SERVER['REQUEST_METHOD'] ?? '')) {
+            header('Cache-Control: no-store');
+            header('Location: ' . self::landingUri((string) ($_SERVER['REQUEST_URI'] ?? '/')), true, 302);
+            exit;
+        }
+    }
+
+    /**
+     * Same-origin target of the redirect after `pk_e` capture: the request URI
+     * without `pk_e`, marked as an email visit when the link had no UTM source.
+     */
+    public static function landingUri(string $uri): string
+    {
+        // `//host` or `/\host` would be a protocol-relative (off-site) redirect.
+        if ('/' !== substr($uri, 0, 1) || preg_match('#^/[/\\\\]#', $uri)) {
+            return '/';
+        }
+        $uri = self::withoutParam($uri, 'pk_e');
+        if (!preg_match('/[?&]utm_source=/', $uri)) {
+            [$path, $fragment] = array_pad(explode('#', $uri, 2), 2, null);
+            $uri = $path . (false === strpos($path, '?') ? '?' : '&') . 'utm_source=plunk&utm_medium=email'
+                . (null !== $fragment ? '#' . $fragment : '');
+        }
+
+        return $uri;
+    }
+
+    /**
+     * Request URI without one query parameter; path, other parameters and order kept.
+     */
+    public static function withoutParam(string $uri, string $name): string
+    {
+        $parts = explode('?', $uri, 2);
+        if (!isset($parts[1])) {
+            return $uri;
+        }
+        $kept = array_filter(explode('&', $parts[1]), function (string $pair) use ($name) {
+            return '' !== $pair && urldecode(explode('=', $pair, 2)[0]) !== $name;
+        });
+
+        return $parts[0] . ($kept ? '?' . implode('&', $kept) : '');
     }
 
     /**
