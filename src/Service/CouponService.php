@@ -280,6 +280,28 @@ final class CouponService
     }
 
     /**
+     * Newest unredeemed, unexpired Plunk coupon of the customer in this shop.
+     *
+     * @return array{code:string,validUntil:string,value:float,type:string,minAmount:float}|null
+     */
+    public static function liveForEmail(string $email, int $idShop): ?array
+    {
+        $row = \Db::getInstance()->getRow(
+            'SELECT pc.`code`, pc.`date_exp`, pc.`type`, pc.`value`, pc.`min_amount`
+             FROM `' . _DB_PREFIX_ . 'plunk_coupon` pc
+             INNER JOIN `' . _DB_PREFIX_ . 'cart_rule` cr ON cr.`id_cart_rule` = pc.`id_cart_rule`
+             WHERE pc.`email` = \'' . pSQL(strtolower($email)) . '\'
+               AND pc.`id_shop` = ' . $idShop . '
+               AND pc.`date_exp` > \'' . pSQL(date('Y-m-d H:i:s')) . '\'
+               AND cr.`active` = 1
+               AND cr.`quantity` > 0
+             ORDER BY pc.`id_plunk_coupon` DESC'
+        );
+
+        return is_array($row) ? self::rowToResponse($row) : null;
+    }
+
+    /**
      * A coupon of this rule the customer can still use: unexpired, active and
      * not yet redeemed (a used or retired code must not be handed out again).
      *

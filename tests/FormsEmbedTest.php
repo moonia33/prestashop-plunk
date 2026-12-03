@@ -76,4 +76,29 @@ class FormsEmbedTest extends TestCase
         $this->assertFalse(FormsService::arrivedFromEmail(['utm_source' => ['plunk']]));
         $this->assertFalse(FormsService::arrivedFromEmail([]));
     }
+
+    public function testParseAnswerKeepsOnlyValidKeysAndSlugs(): void
+    {
+        $json = json_encode([
+            'interests' => ['pizamos', 'pizamos', 'Bad Value', 1, 'maudymukai'],
+            'bad key' => ['x'],
+            'size' => 'xl',
+        ]);
+
+        $this->assertSame(['interests' => ['pizamos', 'maudymukai']], FormsService::parseAnswer((string) $json));
+        $this->assertSame([], FormsService::parseAnswer('not json'));
+    }
+
+    public function testParseAnswerLimitsFieldCount(): void
+    {
+        $json = json_encode(['a' => ['x'], 'b' => ['x'], 'c' => ['x'], 'd' => ['x']]);
+
+        $this->assertSame(['a', 'b', 'c'], array_keys(FormsService::parseAnswer((string) $json)));
+    }
+
+    public function testCouponLabel(): void
+    {
+        $this->assertSame('10 %', FormsService::couponLabel('percent', 10.0, '€'));
+        $this->assertSame('7,5 €', FormsService::couponLabel('amount', 7.5, '€'));
+    }
 }

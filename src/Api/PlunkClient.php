@@ -68,6 +68,11 @@ final class PlunkClient
     /**
      * POST /contacts - contact upsert without an event, secret key.
      */
+    public function answerForm(string $formId, array $body, string $idempotencyKey): array
+    {
+        return $this->request('POST', '/forms/' . rawurlencode($formId) . '/answers', $this->secretKey, $body, $idempotencyKey);
+    }
+
     public function upsertContact(array $body, string $idempotencyKey): array
     {
         return $this->request('POST', '/contacts', $this->secretKey, $body, $idempotencyKey);
