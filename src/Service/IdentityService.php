@@ -114,9 +114,29 @@ final class IdentityService
         // The token holds the address: drop it from the URL before analytics see it.
         if ('GET' === ($_SERVER['REQUEST_METHOD'] ?? '')) {
             header('Cache-Control: no-store');
-            header('Location: ' . self::withoutParam((string) ($_SERVER['REQUEST_URI'] ?? '/'), 'pk_e'), true, 302);
+            header('Location: ' . self::landingUri((string) ($_SERVER['REQUEST_URI'] ?? '/')), true, 302);
             exit;
         }
+    }
+
+    /**
+     * Same-origin target of the redirect after `pk_e` capture: the request URI
+     * without `pk_e`, marked as an email visit when the link had no UTM source.
+     */
+    public static function landingUri(string $uri): string
+    {
+        // `//host` or `/\host` would be a protocol-relative (off-site) redirect.
+        if ('/' !== substr($uri, 0, 1) || preg_match('#^/[/\\\\]#', $uri)) {
+            return '/';
+        }
+        $uri = self::withoutParam($uri, 'pk_e');
+        if (!preg_match('/[?&]utm_source=/', $uri)) {
+            [$path, $fragment] = array_pad(explode('#', $uri, 2), 2, null);
+            $uri = $path . (false === strpos($path, '?') ? '?' : '&') . 'utm_source=plunk&utm_medium=email'
+                . (null !== $fragment ? '#' . $fragment : '');
+        }
+
+        return $uri;
     }
 
     /**
