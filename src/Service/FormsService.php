@@ -41,8 +41,8 @@ final class FormsService
             'subscribed' => $known || self::arrivedFromEmail($_GET),
             'customer' => $loggedIn && self::hasValidOrder((int) $customer->id),
         ];
-        $email = IdentityService::email($context);
-        if (null !== $email && $known && ConsentService::marketingAllowed()) {
+        $email = IdentityService::verifiedEmail($context);
+        if (null !== $email && $known && '' !== (string) Config::get(Config::SECRET_KEY) && ConsentService::marketingAllowed()) {
             $config['survey'] = ['url' => $context->link->getModuleLink('plunkconnect', 'survey'), 'token' => IdentityService::ensureIdentifyNonce()];
             if (Config::getBool(Config::FEAT_COUPONS) && !in_array(self::page($context), self::NO_COUPON_PAGES, true)) {
                 $coupon = CouponService::liveForEmail($email, (int) ($context->shop->id ?? 0));

@@ -45,6 +45,21 @@ final class IdentityService
     }
 
     /**
+     * Email the visitor has proven: a logged-in customer or a signed email-link
+     * cookie. Unlike `email()`, never the unverified checkout guest address.
+     */
+    public static function verifiedEmail(?\Context $context = null): ?string
+    {
+        $context = $context ?: \Context::getContext();
+        $customer = $context->customer ?? null;
+        if ($customer instanceof \Customer && $customer->id && $customer->isLogged() && \Validate::isEmail($customer->email)) {
+            return strtolower((string) $customer->email);
+        }
+
+        return self::emailFromCookie();
+    }
+
+    /**
      * Verified email from the `plunk_id` cookie (HMAC-signed token).
      */
     public static function emailFromCookie(): ?string
