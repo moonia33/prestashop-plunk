@@ -5,6 +5,9 @@ All notable changes to `plunkconnect` are documented here.
 ## [Unreleased]
 
 ### Fixed
+- Signup forms: `window.PlunkForms.subscribed` is now also true for a visitor who lands from a Plunk email (`utm_source=plunk` or `pk_e`), or whose address (logged in, guest checkout, or the `plunk_id` cookie from an earlier email click) is subscribed in `ps_customer` or `ps_emailsubscription`. Forms with „Hide for subscribers“ no longer ask existing subscribers to sign up (and confirm) again. Release 1.12.3.
+
+### Fixed
 - Front office: a logged-in customer with products in the cart no longer gets "If no employee is assigned in the context, cart ID must be provided" on every page. `FrontController::init()` saves the cart (actionCartSave / actionObjectCartUpdateAfter) before it puts the cart into the context; `TrackingService::cartUpdated()` now calls `PriceContext::forCart()` before `Cart::getProducts()`. Release 1.12.2.
 
 ### Fixed

@@ -37,7 +37,7 @@ final class FormsService
         return self::render($apiUrl, [
             'key' => $publicKey,
             'locale' => LocaleMapper::forLang($idLang),
-            'subscribed' => $loggedIn && (bool) $customer->newsletter,
+            'subscribed' => self::arrivedFromEmail($_GET) || self::knownSubscriber($context, $loggedIn ? $customer : null),
             'customer' => $loggedIn && self::hasValidOrder((int) $customer->id),
         ], self::identifyConfig($context));
     }
@@ -95,6 +95,40 @@ final class FormsService
             . 'var d=e.detail||{};if(!d.email)return;var b=new FormData();b.append("email",d.email);b.append("token",c.token);'
             . 'fetch(c.url,{method:"POST",body:b,credentials:"same-origin",keepalive:true}).catch(function(){});'
             . '},{once:true});})(' . $json . ');</script>';
+    }
+
+    /**
+     * Landing from a Plunk email link: the visitor already is a subscriber.
+     */
+    public static function arrivedFromEmail(array $query): bool
+    {
+        $source = $query['utm_source'] ?? '';
+
+        return (is_string($source) && 'plunk' === strtolower($source)) || isset($query['pk_e']);
+    }
+
+    /**
+     * Visitor known to the shop (logged in, guest checkout, or a `plunk_id`
+     * cookie from an earlier email click) whose address is subscribed.
+     */
+    private static function knownSubscriber(\Context $context, ?\Customer $customer): bool
+    {
+        if ($customer && $customer->newsletter) {
+            return true;
+        }
+        $email = IdentityService::email($context);
+        if (null === $email) {
+            return false;
+        }
+        $db = \Db::getInstance();
+        $idShop = (int) ($context->shop->id ?? 0);
+        $shopFilter = $idShop ? ' AND `id_shop` = ' . $idShop : '';
+        if ($db->getValue('SELECT 1 FROM `' . _DB_PREFIX_ . 'customer` WHERE `email` = \'' . pSQL($email) . '\' AND `newsletter` = 1' . $shopFilter)) {
+            return true;
+        }
+
+        return $db->executeS('SHOW TABLES LIKE \'' . _DB_PREFIX_ . 'emailsubscription\'')
+            && $db->getValue('SELECT 1 FROM `' . _DB_PREFIX_ . 'emailsubscription` WHERE `email` = \'' . pSQL($email) . '\' AND `active` = 1' . $shopFilter);
     }
 
     private static function hasValidOrder(int $idCustomer): bool
