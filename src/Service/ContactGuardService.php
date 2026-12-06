@@ -3,7 +3,8 @@
 /**
  * Form protection: Cloudflare Turnstile (server-side Siteverify) and limits
  * on the PrestaShop `contactform` (per IP / per email) and the
- * `ps_emailsubscription` newsletter form (per IP; FEAT_NEWSLETTER_TURNSTILE).
+ * `ps_emailsubscription` newsletter form (per IP; FEAT_NEWSLETTER_TURNSTILE),
+ * and account registration (FEAT_REGISTRATION_TURNSTILE).
  * Site key, secret and hostnames are per shop, so each shop / client keeps
  * its own widget. Off by default (FEAT_CONTACT_TURNSTILE).
  */
@@ -16,6 +17,9 @@ final class ContactGuardService
 {
     public const ACTION = 'contact_form';
     public const ACTION_NEWSLETTER = 'newsletter';
+    public const ACTION_REGISTRATION = 'registration';
+    /** Front controllers that create an account from `submitCreate` (not checkout). */
+    public const REGISTRATION_CONTROLLERS = ['registration', 'authentication'];
     public const TOKEN_FIELD = 'cf-turnstile-response';
 
     private const SITEVERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
@@ -52,6 +56,16 @@ final class ContactGuardService
         return Config::getBool(Config::FEAT_NEWSLETTER_TURNSTILE) && self::hasKeys();
     }
 
+    public static function isRegistrationActive(): bool
+    {
+        return Config::getBool(Config::FEAT_REGISTRATION_TURNSTILE) && self::hasKeys();
+    }
+
+    public static function isRegistrationPage(string $phpSelf): bool
+    {
+        return in_array($phpSelf, self::REGISTRATION_CONTROLLERS, true);
+    }
+
     private static function hasKeys(): bool
     {
         return '' !== (string) Config::get(Config::TURNSTILE_SITE_KEY)
@@ -68,6 +82,20 @@ final class ContactGuardService
         }
 
         return self::renderWidget((string) Config::get(Config::TURNSTILE_SITE_KEY), self::ACTION_NEWSLETTER);
+    }
+
+    /**
+     * `displayCustomerAccountForm` output: the widget inside the registration
+     * form. The checkout reuses the same form, so it renders nothing there.
+     */
+    public static function registrationWidgetHtml(): string
+    {
+        $controller = \Context::getContext()->controller ?? null;
+        if (!self::isRegistrationActive() || !self::isRegistrationPage((string) ($controller->php_self ?? ''))) {
+            return '';
+        }
+
+        return self::renderWidget((string) Config::get(Config::TURNSTILE_SITE_KEY), self::ACTION_REGISTRATION);
     }
 
     /**
@@ -106,6 +134,10 @@ final class ContactGuardService
     {
         if ((\Tools::isSubmit('submitNewsletter') || self::isNewsletterController($controller)) && self::isNewsletterActive()) {
             self::guardNewsletter($controller);
+        }
+        if (self::isRegistrationPage((string) ($controller->php_self ?? '')) && \Tools::isSubmit('submitCreate')
+            && self::isRegistrationActive()) {
+            self::guardRegistration($controller);
         }
         if ('contact' !== ($controller->php_self ?? '') || !\Tools::isSubmit('submitMessage') || !self::isActive()) {
             return;
@@ -153,6 +185,21 @@ final class ContactGuardService
         }
         unset($_POST['submitNewsletter'], $_GET['submitNewsletter']);
         $controller->errors[] = $message;
+    }
+
+    /**
+     * Runs before the registration / authentication controller reads the
+     * POST: a rejected sign-up has `submitCreate` removed, so no customer is
+     * created and no welcome email is sent; the form keeps the typed values.
+     */
+    private static function guardRegistration(\FrontController $controller): void
+    {
+        if (self::verifyToken((string) \Tools::getValue(self::TOKEN_FIELD), (string) \Tools::getRemoteAddr(), self::ACTION_REGISTRATION)) {
+            return;
+        }
+        unset($_POST['submitCreate'], $_GET['submitCreate']);
+        $iso = (string) (\Context::getContext()->language->iso_code ?? 'en');
+        $controller->errors[] = self::MESSAGES['verify'][$iso] ?? self::MESSAGES['verify']['en'];
     }
 
     private static function isNewsletterController(\FrontController $controller): bool

@@ -45,6 +45,7 @@ final class Config
     public const FEAT_FORMS = self::PREFIX . 'FEAT_FORMS';
     public const FEAT_CONTACT_TURNSTILE = self::PREFIX . 'FEAT_CONTACT_TURNSTILE';
     public const FEAT_NEWSLETTER_TURNSTILE = self::PREFIX . 'FEAT_NEWSLETTER_TURNSTILE';
+    public const FEAT_REGISTRATION_TURNSTILE = self::PREFIX . 'FEAT_REGISTRATION_TURNSTILE';
     public const FEAT_BLOCK_DISPOSABLE = self::PREFIX . 'FEAT_BLOCK_DISPOSABLE';
     /** Extra blocked / always-allowed email domains (comma or newline separated). */
     public const BLOCKED_EMAIL_DOMAINS = self::PREFIX . 'BLOCKED_EMAIL_DOMAINS';
@@ -76,7 +77,7 @@ final class Config
         self::FEAT_SUBSCRIPTIONS, self::FEAT_DOUBLE_OPTIN, self::FEAT_VIEWS,
         self::FEAT_CART, self::FEAT_ORDERS, self::FEAT_FEED, self::FEAT_COUPONS,
         self::FEAT_BACKINSTOCK, self::FEAT_PK_CAPTURE,
-        self::FEAT_CATALOG_SYNC, self::FEAT_FORMS, self::FEAT_CONTACT_TURNSTILE, self::FEAT_NEWSLETTER_TURNSTILE,
+        self::FEAT_CATALOG_SYNC, self::FEAT_FORMS, self::FEAT_CONTACT_TURNSTILE, self::FEAT_NEWSLETTER_TURNSTILE, self::FEAT_REGISTRATION_TURNSTILE,
         self::FEAT_BLOCK_DISPOSABLE, self::BLOCKED_EMAIL_DOMAINS, self::ALLOWED_EMAIL_DOMAINS, self::BLOCKED_EMAIL_PATTERNS,
         self::TURNSTILE_SITE_KEY, self::TURNSTILE_SECRET, self::TURNSTILE_HOSTNAMES,
         self::CATALOG_LAST_SYNC, self::CATALOG_FULL_SYNC_AT,

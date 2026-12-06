@@ -43,6 +43,7 @@ class Plunkconnect extends Module
         'actionFrontControllerInitAfter',
         'displayGDPRConsent',
         'displayNewsletterRegistration',
+        'displayCustomerAccountForm',
         'actionUpdateQuantity',
         'actionObjectStockAvailableUpdateAfter',
         'actionProductAdd',
@@ -68,7 +69,7 @@ class Plunkconnect extends Module
     {
         $this->name = 'plunkconnect';
         $this->tab = 'advertising_marketing';
-        $this->version = '1.14.0';
+        $this->version = '1.15.0';
         $this->author = 'TV Parkas';
         $this->need_instance = 0;
         $this->bootstrap = true;
@@ -144,6 +145,7 @@ class Plunkconnect extends Module
         Config::set(Config::FEAT_FORMS, 0);
         Config::set(Config::FEAT_CONTACT_TURNSTILE, 0);
         Config::set(Config::FEAT_NEWSLETTER_TURNSTILE, 0);
+        Config::set(Config::FEAT_REGISTRATION_TURNSTILE, 0);
         Config::set(Config::FEAT_BLOCK_DISPOSABLE, 1);
         Config::set(Config::BLOCKED_EMAIL_PATTERNS, implode(',', EmailDomainGuardService::DEFAULT_PATTERNS));
         Config::set(Config::CONSENT_SOURCE, 'website_signup');
@@ -340,6 +342,15 @@ class Plunkconnect extends Module
     {
         try {
             return ContactGuardService::newsletterWidgetHtml();
+        } catch (Throwable $e) {
+            return '';
+        }
+    }
+
+    public function hookDisplayCustomerAccountForm(array $params): string
+    {
+        try {
+            return ContactGuardService::registrationWidgetHtml();
         } catch (Throwable $e) {
             return '';
         }
@@ -659,7 +670,7 @@ class Plunkconnect extends Module
         foreach ([Config::FEAT_SUBSCRIPTIONS, Config::FEAT_DOUBLE_OPTIN, Config::FEAT_VIEWS,
             Config::FEAT_CART, Config::FEAT_ORDERS, Config::FEAT_FEED,
             Config::FEAT_COUPONS, Config::FEAT_BACKINSTOCK, Config::FEAT_PK_CAPTURE,
-            Config::FEAT_CATALOG_SYNC, Config::FEAT_FORMS, Config::FEAT_CONTACT_TURNSTILE, Config::FEAT_NEWSLETTER_TURNSTILE, Config::FEAT_BLOCK_DISPOSABLE] as $key) {
+            Config::FEAT_CATALOG_SYNC, Config::FEAT_FORMS, Config::FEAT_CONTACT_TURNSTILE, Config::FEAT_NEWSLETTER_TURNSTILE, Config::FEAT_REGISTRATION_TURNSTILE, Config::FEAT_BLOCK_DISPOSABLE] as $key) {
             Config::set($key, (int) (bool) Tools::getValue($key));
         }
 
@@ -924,6 +935,7 @@ class Plunkconnect extends Module
             [Config::FEAT_FORMS, 'Plunk signup forms (embed script; forms are managed in Plunk)'],
             [Config::FEAT_CONTACT_TURNSTILE, 'Contact form protection (Turnstile + rate limit; needs keys below)'],
             [Config::FEAT_NEWSLETTER_TURNSTILE, 'Newsletter form protection (ps_emailsubscription: Turnstile + IP limit; same keys)'],
+            [Config::FEAT_REGISTRATION_TURNSTILE, 'Registration form protection (Turnstile on account creation; same keys)'],
             [Config::FEAT_BLOCK_DISPOSABLE, 'Block disposable email domains (registration, checkout, newsletter)'],
         ];
 
@@ -970,7 +982,7 @@ class Plunkconnect extends Module
         foreach ([Config::FEAT_SUBSCRIPTIONS, Config::FEAT_DOUBLE_OPTIN, Config::FEAT_VIEWS,
             Config::FEAT_CART, Config::FEAT_ORDERS, Config::FEAT_FEED,
             Config::FEAT_COUPONS, Config::FEAT_BACKINSTOCK, Config::FEAT_PK_CAPTURE,
-            Config::FEAT_CATALOG_SYNC, Config::FEAT_FORMS, Config::FEAT_CONTACT_TURNSTILE, Config::FEAT_NEWSLETTER_TURNSTILE, Config::FEAT_BLOCK_DISPOSABLE] as $key) {
+            Config::FEAT_CATALOG_SYNC, Config::FEAT_FORMS, Config::FEAT_CONTACT_TURNSTILE, Config::FEAT_NEWSLETTER_TURNSTILE, Config::FEAT_REGISTRATION_TURNSTILE, Config::FEAT_BLOCK_DISPOSABLE] as $key) {
             $values[$key] = (int) Config::getBool($key);
         }
         foreach (LocaleMapper::shopLanguages() as $idLang => $iso) {
