@@ -5,6 +5,9 @@ All notable changes to `plunkconnect` are documented here.
 ## [Unreleased]
 
 ### Added
+- Registration form protection (`FEAT_REGISTRATION_TURNSTILE`, off by default, same Turnstile keys): the widget renders through `displayCustomerAccountForm` on the registration / authentication page only (not in checkout), and `actionFrontControllerInitAfter` verifies the token (action `registration`, fail closed) before the controller reads `submitCreate`. A rejected sign-up creates no customer, so bots no longer trigger welcome emails to other people's addresses. Release 1.15.0.
+
+### Added
 - Email links: `pk_e` tokens signed by Plunk at send time (key `HMAC-SHA256(Plunk secret key, "plunkconnect:pk_e")`) are accepted next to the shop-signed ones, so a click in any Plunk email identifies the visitor (survey, coupon reminder, known subscriber). After the `plunk_id` cookie is set the shop redirects (same origin only) to the same URL without `pk_e`, adding `utm_source=plunk&utm_medium=email` when the link had no UTM source, so the address does not reach analytics. Release 1.14.0.
 - Subscriptions: a Plunk subscribe webhook or `plunkconnect:subscribers:reconcile --apply` for an address PS has no row for creates an active `ps_emailsubscription` row (`http_referer = plunk`), so imported subscribers are subscribers in PS too. Release 1.14.0.
 

@@ -56,4 +56,15 @@ class ContactGuardTest extends TestCase
         $this->assertTrue(ContactGuardService::isValidResponse($ok, self::HOSTS, ContactGuardService::ACTION_NEWSLETTER));
         $this->assertFalse(ContactGuardService::isValidResponse($ok, self::HOSTS));
     }
+
+    public function testRegistrationActionAndPages(): void
+    {
+        $ok = ['success' => true, 'action' => 'registration', 'hostname' => 'example.com'];
+        $this->assertTrue(ContactGuardService::isValidResponse($ok, self::HOSTS, ContactGuardService::ACTION_REGISTRATION));
+        $this->assertFalse(ContactGuardService::isValidResponse($ok, self::HOSTS, ContactGuardService::ACTION_NEWSLETTER));
+        $this->assertTrue(ContactGuardService::isRegistrationPage('registration'));
+        $this->assertTrue(ContactGuardService::isRegistrationPage('authentication'));
+        $this->assertFalse(ContactGuardService::isRegistrationPage('order'));
+        $this->assertFalse(ContactGuardService::isRegistrationPage(''));
+    }
 }
