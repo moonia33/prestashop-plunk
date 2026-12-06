@@ -2,7 +2,7 @@
 <module>
     <name>plunkconnect</name>
     <displayName><![CDATA[Plunk Connect]]></displayName>
-    <version><![CDATA[1.0.0]]></version>
+    <version><![CDATA[1.15.0]]></version>
     <description><![CDATA[Connects PrestaShop to a self-hosted Plunk instance: newsletter sync (double opt-in), behavioural events, catalog feed and coupons. Replaces Newsman.]]></description>
     <author><![CDATA[TV Parkas]]></author>
     <tab><![CDATA[advertising_marketing]]></tab>
