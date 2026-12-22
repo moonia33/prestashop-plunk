@@ -18,6 +18,8 @@ use PlunkConnect\Outbox\Outbox;
 final class TrackingService
 {
     private const VIEW_DEBOUNCE_SECONDS = 1800; // 30 min per contact+product
+    // PS refuses to write a cookie over 4096 bytes (500 on the page), so the map stays small.
+    public const VIEW_DEBOUNCE_MAX = 10;
 
     /**
      * `actionFrontControllerSetMedia` handler - detects product/category
@@ -388,8 +390,7 @@ final class TrackingService
             $map = is_array($decoded) ? $decoded : [];
         }
         $now = time();
-        // Prune expired entries to keep the cookie small.
-        $map = array_filter($map, fn ($ts) => is_int($ts) && $now - $ts < self::VIEW_DEBOUNCE_SECONDS);
+        $map = self::pruneViewDebounce($map, $now);
         $cookieKey = $idProduct . ':' . substr(md5($email), 0, 8);
         if (isset($map[$cookieKey])) {
             $context->cookie->{$key} = json_encode($map);
@@ -397,9 +398,24 @@ final class TrackingService
             return false;
         }
         $map[$cookieKey] = $now;
-        $context->cookie->{$key} = json_encode($map);
+        $context->cookie->{$key} = json_encode(self::pruneViewDebounce($map, $now));
 
         return true;
+    }
+
+    /**
+     * Drops expired entries and keeps only the newest VIEW_DEBOUNCE_MAX.
+     *
+     * @param array<string, mixed> $map
+     *
+     * @return array<string, int>
+     */
+    public static function pruneViewDebounce(array $map, int $now): array
+    {
+        $map = array_filter($map, fn ($ts) => is_int($ts) && $now - $ts < self::VIEW_DEBOUNCE_SECONDS);
+        asort($map);
+
+        return array_slice($map, -self::VIEW_DEBOUNCE_MAX, null, true);
     }
 
     /**

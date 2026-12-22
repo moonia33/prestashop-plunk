@@ -4,6 +4,9 @@ All notable changes to `plunkconnect` are documented here.
 
 ## [Unreleased]
 
+### Fixed
+- Front office: browsing many products within 30 minutes as an identified visitor no longer ends in a 500 „Error during setting a cookie. Combined size of name and value cannot exceed 4096 characters“. The product-view debounce map in the PS cookie (`plunk_vd`) now keeps only the newest `VIEW_DEBOUNCE_MAX` (10) entries. Release 1.15.1.
+
 ### Added
 - Registration form protection (`FEAT_REGISTRATION_TURNSTILE`, off by default, same Turnstile keys): the widget renders through `displayCustomerAccountForm` on the registration / authentication page only (not in checkout), and `actionFrontControllerInitAfter` verifies the token (action `registration`, fail closed) before the controller reads `submitCreate`. A rejected sign-up creates no customer, so bots no longer trigger welcome emails to other people's addresses. Release 1.15.0.
 
